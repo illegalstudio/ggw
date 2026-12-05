@@ -149,6 +149,8 @@ ggw pr 123                            # create a tracked workspace for GitHub PR
 ggw cd feature/login                  # cd into a workspace (needs shell integration, see below)
 ggw cd                                # interactive selector
 ggw exec feature/login -- npm install # run a command inside a workspace
+ggw rename feature/signup             # from inside a workspace: rename its branch,
+                                      # keeping stacked PR bases in step
 ggw delete feature/login              # remove a workspace and its branch (prompts to confirm)
 ggw delete feature/login --without-branch --force  # keep the branch, skip confirm
 
