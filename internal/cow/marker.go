@@ -29,8 +29,9 @@ type Marker struct {
 	SourceRepo string `json:"source_repo"`
 	Org        string `json:"org"`
 	Repo       string `json:"repo"`
-	// Branch is the branch checked out at creation time, kept for diagnostics
-	// only — the live answer always comes from git.
+	// Branch is the branch the workspace was created for, kept current by
+	// `ggw rename`. It serves diagnostics only: the live answer always comes
+	// from git.
 	Branch    string `json:"branch,omitempty"`
 	Backend   string `json:"backend"`
 	CreatedAt string `json:"created_at"`
@@ -83,7 +84,24 @@ func Write(workspacePath string, m Marker) error {
 	m.Version = MarkerVersion
 	m.Backend = Backend
 	m.CreatedAt = time.Now().UTC().Format(time.RFC3339)
+	return store(workspacePath, m)
+}
 
+// SetBranch records a new branch name in the marker of the workspace at path,
+// leaving every other field as it was written at creation time.
+func SetBranch(workspacePath, branch string) error {
+	m, ok, err := Read(workspacePath)
+	if err != nil {
+		return err
+	}
+	if !ok {
+		return fmt.Errorf("%s is not a copy-on-write workspace", workspacePath)
+	}
+	m.Branch = branch
+	return store(workspacePath, *m)
+}
+
+func store(workspacePath string, m Marker) error {
 	data, err := json.MarshalIndent(m, "", "  ")
 	if err != nil {
 		return fmt.Errorf("cannot encode workspace marker: %w", err)

@@ -41,6 +41,48 @@ func savePRBase(repoPath, branch, base string) error {
 	return nil
 }
 
+// PRBaseDependents returns the branches of repoPath whose saved PR base is
+// base: the branches stacked on it.
+func PRBaseDependents(repoPath, base string) ([]string, error) {
+	out, err := exec.Command("git", "-C", repoPath, "config", "--local", "--get-regexp", `^branch\..*\.gh-merge-base$`).Output()
+	if err != nil {
+		var exitErr *exec.ExitError
+		if errors.As(err, &exitErr) && exitErr.ExitCode() == 1 {
+			return nil, nil // no saved PR base at all
+		}
+		return nil, gitError("read PR bases", err)
+	}
+	return parsePRBaseDependents(string(out), base), nil
+}
+
+// parsePRBaseDependents reads `git config --get-regexp` output, one
+// "branch.<name>.gh-merge-base <base>" per line. Branch names may contain dots,
+// so the name is what lies between the fixed prefix and suffix.
+func parsePRBaseDependents(out, base string) []string {
+	var branches []string
+	for _, line := range nonEmptyLines(out) {
+		key, value, ok := strings.Cut(line, " ")
+		if !ok || value != base {
+			continue
+		}
+		name := strings.TrimSuffix(strings.TrimPrefix(key, "branch."), ".gh-merge-base")
+		if name != "" && name != key {
+			branches = append(branches, name)
+		}
+	}
+	return branches
+}
+
+// SetPRBase points the PR base saved for branch at base, replacing the
+// previous value.
+func SetPRBase(repoPath, branch, base string) error {
+	_, err := exec.Command("git", "-C", repoPath, "config", "--local", "branch."+branch+".gh-merge-base", base).Output()
+	if err != nil {
+		return gitError("save PR base", err)
+	}
+	return nil
+}
+
 // prBaseBranch accepts named branch refs, excluding tags, commit expressions,
 // HEAD and ambiguous names. Remote prefixes are removed for GitHub CLI.
 func prBaseBranch(repoPath, from string) (string, error) {

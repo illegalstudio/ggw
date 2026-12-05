@@ -32,6 +32,7 @@
 - [x] Goreleaser
 - [x] Homebrew tap
 - [x] Copy-on-write workspaces (`--cow` / `--wt`, `mode:` config, `--as`)
+- [x] `ggw rename <branch>` (renames the current workspace's branch, keeps stacked PR bases in step)
 - [ ] Configurable fallback when `origin` remote is missing (today: explicit error)
 - [ ] Native reflink backend (`clonefile(2)` / `FICLONE`) replacing the `cp` shell-out
 - [ ] Further copy-on-write backends: btrfs subvolume snapshots, zfs clones

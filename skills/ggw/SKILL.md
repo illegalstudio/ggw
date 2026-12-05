@@ -50,6 +50,14 @@ Deleting a **cow** workspace is irreversible in a way deleting a worktree is not
 
 Uncommitted changes are a separate, weaker signal: a snapshot inherits whatever the source had in progress, so it is often dirty with nothing of its own at stake. Interactively they only add a line to the confirmation. Under `--json` there is nothing to confirm, so ggw refuses and asks for `--force` — expect to hit this routinely, and check with the user rather than adding `--force` reflexively.
 
+## Renaming a workspace's branch
+
+`ggw rename <new-branch>` renames the branch checked out in the current workspace and updates the PR base (`branch.<child>.gh-merge-base`) of every branch stacked on it, in the main repository and in each `cow` workspace. Run it from inside the workspace; it takes no workspace name.
+
+- The directory keeps its old name, so agents and shells working in it are unaffected. `ggw cd <new-branch>` resolves it right away.
+- It refuses, before changing anything, a published branch (an upstream or a copy on any remote), the default branch, a detached HEAD, the main worktree, a branch another workspace or a `cow` workspace's source repository also has, and a new name that is invalid or already taken. Relay the refusal to the user; do not work around it with `git branch -m`.
+- Under `--json`, a non-zero exit with `"renamed": true` means the branch changed but a PR base update failed; the `error` field carries the `git config` command that finishes it.
+
 ## `ggw exec` runs arbitrary commands
 
 `ggw exec [name] -- <cmd>...` runs everything after `--` verbatim inside the workspace's directory, with stdin/stdout/stderr piped through and the child's exit code propagated.

@@ -242,6 +242,44 @@ than blocking the command. Under `--json` there is no prompt to answer, so a
 dirty workspace is refused and `--force` is required — the same protection git
 gives a dirty worktree.
 
+## `ggw rename`
+
+Rename the branch of the workspace you are standing in.
+
+```bash
+cd "$(ggw cd my-feat)"
+ggw rename my-feat-2
+ggw --json rename feature/signup
+```
+
+It works like `git branch -m`, which already carries the branch's upstream,
+reflog and saved PR base along. On top of that, ggw updates the PR base of every
+branch stacked on the renamed one (`branch.<child>.gh-merge-base`), so
+`gh pr create` in a child keeps targeting its parent, and records the new name
+in a copy-on-write workspace's marker.
+
+The workspace directory keeps its name. A shell or an agent working inside it is
+not disturbed, and `ggw cd` finds the workspace under the new branch name right
+away. The directory name then differs from the branch, as it does with `--as`.
+
+ggw checks everything before changing anything, and refuses to rename:
+
+| Case | Why |
+|------|-----|
+| the main worktree, a detached HEAD, or the default branch | the first and last belong to the repository, not to a workspace; a detached HEAD has no branch |
+| a branch with an upstream, or with a copy on a remote | it is published: an open pull request would stay on the old name |
+| a branch another workspace is also on | that copy would keep the old name |
+| in a `cow` workspace, a branch the source repository also has | the source's branch would keep the old name |
+| to an invalid name, or one already used locally, on a remote or by another workspace | the name is not free |
+
+For a `cow` workspace, the new name must also be free in the repository it was
+snapshotted from, where its branch eventually goes.
+
+JSON output reports `renamed`, `kind`, `path`, `old_branch`, `new_branch` and
+`restacked`, the stacked branches whose PR base was updated. If the branch was
+renamed but a follow-up update failed, ggw exits non-zero, keeps `renamed: true`
+in the payload, and its `error` gives the command that finishes the update.
+
 ## `ggw shell-init`
 
 Print shell integration for `bash`, `zsh`, or `fish`.
